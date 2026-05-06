@@ -1,0 +1,240 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="flex-grow flex items-center justify-center p-4">
+    <!-- Wizard Container -->
+    <div id="wizard-container" class="glass-panel w-full max-w-2xl p-8 transition-all duration-500 min-h-[400px] flex flex-col justify-center relative overflow-hidden">
+        
+        <!-- Loading Overlay -->
+        <div id="loading" class="absolute inset-0 bg-slate-900/80 backdrop-blur-sm z-50 hidden flex-col items-center justify-center">
+            <svg class="animate-spin h-10 w-10 text-emerald-400 mb-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+            </svg>
+            <p id="loading-text" class="text-emerald-400 font-medium tracking-wide animate-pulse">Processing...</p>
+        </div>
+
+        <!-- Step 1: Authentication -->
+        <div id="step-1" class="w-full flex flex-col items-center transition-opacity duration-300">
+            <h2 class="text-3xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-emerald-400 to-cyan-400 pb-2 mb-2 text-center">
+                Voter Login
+            </h2>
+            <p class="text-slate-400 mb-8 text-center text-sm">Please authenticate with your credentials to access the secure ballot.</p>
+
+            <div class="w-full max-w-sm space-y-4 mb-8">
+                <div>
+                    <label class="block text-slate-300 text-xs font-bold mb-2 uppercase tracking-widest" for="username">Username</label>
+                    <input class="w-full bg-slate-800/50 border border-slate-700 rounded-lg py-3 px-4 text-white placeholder-slate-500 leading-tight focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition-all shadow-inner" 
+                           id="username" type="text" placeholder="Your registered username">
+                </div>
+                <div>
+                    <label class="block text-slate-300 text-xs font-bold mb-2 uppercase tracking-widest" for="password">Password</label>
+                    <input class="w-full bg-slate-800/50 border border-slate-700 rounded-lg py-3 px-4 text-white placeholder-slate-500 leading-tight focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition-all shadow-inner" 
+                           id="password" type="password" placeholder="••••••••">
+                </div>
+            </div>
+
+            <button onclick="login()" class="w-full max-w-sm bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-bold py-3.5 px-6 rounded-lg shadow-[0_0_15px_rgba(16,185,129,0.3)] hover:shadow-[0_0_20px_rgba(16,185,129,0.5)] transition-all transform hover:-translate-y-0.5 active:translate-y-0 flex items-center justify-center gap-2">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 16l-4-4m0 0l4-4m-4 4h12m-5 10v-4m0 0v-4m0 4h4m-4 0H7"></path></svg>
+                Enter Secure Portal
+            </button>
+            <p id="auth-error" class="text-red-400 text-sm mt-4 hidden text-center px-4"></p>
+        </div>
+
+        <!-- Step 2: Ballot -->
+        <div id="step-2" class="w-full hidden flex-col transition-opacity duration-300">
+            <div class="flex items-center gap-3 mb-6">
+                <div class="w-10 h-10 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center border border-emerald-500/30">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                </div>
+                <div>
+                    <h2 class="text-2xl font-bold text-white">Select Candidate</h2>
+                    <p class="text-slate-400 text-xs">Identity Verified. RLWE Lattice Secured.</p>
+                </div>
+            </div>
+
+            <div id="candidates-container" class="space-y-4 mb-8">
+                <!-- Candidates injected here -->
+            </div>
+
+            <button onclick="castVote()" id="cast-btn" disabled class="w-full bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-500 hover:to-indigo-500 text-white font-bold py-4 px-6 rounded-lg opacity-50 cursor-not-allowed transition-all shadow-[0_0_15px_rgba(139,92,246,0)] relative overflow-hidden group">
+                <span class="relative z-10 flex items-center justify-center gap-2">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path></svg>
+                    Cast Secure Vote
+                </span>
+            </button>
+            <p id="vote-error" class="text-red-400 text-sm mt-4 hidden text-center"></p>
+        </div>
+
+        <!-- Step 3: Success -->
+        <div id="step-3" class="w-full hidden flex-col items-center justify-center py-8">
+            <div class="w-20 h-20 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center border border-emerald-500glow-emerald mb-6 animate-[pulse_2s_ease-in-out_infinite]">
+                <svg class="w-10 h-10" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+            </div>
+            <h2 class="text-3xl font-bold text-white mb-4">Vote Successfully Cast</h2>
+            
+            <div class="bg-slate-800/60 border border-slate-700 rounded-lg p-6 max-w-sm w-full text-center">
+                <p class="text-slate-300 text-sm leading-relaxed mb-4">
+                    Your choice has been computationally hidden using <span class="text-emerald-400 font-semibold">Homomorphic Encryption</span>.
+                </p>
+                <div class="flex items-center justify-center space-x-1 text-xs font-mono text-slate-500 break-all bg-black/40 p-3 rounded">
+                    U: [0x5f9a...0x2b], V: [0x88c...0x11]
+                </div>
+            </div>
+            
+            <button onclick="window.location.reload()" class="mt-8 text-slate-400 hover:text-white transition-colors text-sm underline underline-offset-4">
+                Return to Login
+            </button>
+        </div>
+
+    </div>
+</div>
+
+<script>
+    let activeSessionId = null;
+    let selectedCandidateId = null;
+
+    function showLoading(text) {
+        document.getElementById('loading-text').textContent = text;
+        document.getElementById('loading').classList.remove('hidden');
+        document.getElementById('loading').classList.add('flex');
+    }
+
+    function hideLoading() {
+        document.getElementById('loading').classList.add('hidden');
+        document.getElementById('loading').classList.remove('flex');
+    }
+
+    async function login() {
+        const username = document.getElementById('username').value.trim();
+        const password = document.getElementById('password').value.trim();
+        const errEl = document.getElementById('auth-error');
+        errEl.classList.add('hidden');
+
+        if (!username || !password) {
+            errEl.textContent = "Please enter both username and password.";
+            errEl.classList.remove('hidden');
+            return;
+        }
+
+        showLoading("Authenticating...");
+        const formData = new FormData();
+        formData.append("username", username);
+        formData.append("password", password);
+
+        try {
+            const res = await fetch("/api/voter/login", {
+                method: "POST",
+                body: formData
+            });
+            const data = await res.json();
+
+            if (res.ok) {
+                activeSessionId = data.session_id;
+                await loadCandidates();
+                document.getElementById('step-1').classList.add('hidden');
+                document.getElementById('step-2').classList.remove('hidden');
+                document.getElementById('step-2').classList.add('flex');
+            } else {
+                errEl.textContent = data.detail || "Login Failed";
+                errEl.classList.remove('hidden');
+            }
+        } catch (e) {
+            errEl.textContent = "Network error occurred.";
+            errEl.classList.remove('hidden');
+        } finally {
+            hideLoading();
+        }
+    }
+
+    async function loadCandidates() {
+        showLoading("Loading Candidates...");
+        try {
+            const res = await fetch("/api/voter/candidates");
+            const candidates = await res.json();
+            const container = document.getElementById('candidates-container');
+            container.innerHTML = '';
+
+            if (candidates.length === 0) {
+                container.innerHTML = `<p class="text-slate-400 text-sm">No candidates available yet.</p>`;
+                return;
+            }
+
+            candidates.forEach(cand => {
+                const div = document.createElement('div');
+                div.className = "candidate-card relative flex items-center justify-between p-4 rounded-xl border border-slate-700 bg-slate-800/40 cursor-pointer hover:border-violet-500/50 hover:bg-slate-800 transition-all";
+                div.onclick = () => selectCandidate(cand.id, div);
+                
+                div.innerHTML = `
+                    <div class="flex items-center gap-4">
+                        <div class="w-12 h-12 rounded-full bg-gradient-to-br from-slate-700 to-slate-800 flex items-center justify-center border border-slate-600 shadow-inner text-lg font-bold text-slate-300">
+                            ${cand.name.charAt(0)}
+                        </div>
+                        <span class="text-lg font-medium text-white">${cand.name}</span>
+                    </div>
+                    <div class="selector w-6 h-6 rounded-full border-2 border-slate-600 flex items-center justify-center transition-colors">
+                        <div class="dot w-3 h-3 rounded-full bg-violet-400 scale-0 transition-transform"></div>
+                    </div>
+                `;
+                container.appendChild(div);
+            });
+        } catch (e) {
+            console.error("Failed to load candidates", e);
+        } finally {
+            hideLoading();
+        }
+    }
+
+    function selectCandidate(id, el) {
+        selectedCandidateId = id;
+        document.querySelectorAll('.candidate-card').forEach(card => {
+            card.classList.remove('border-violet-500', 'bg-violet-900/20', 'shadow-[0_0_15px_rgba(139,92,246,0.2)]');
+            card.querySelector('.selector').classList.remove('border-violet-400');
+            card.querySelector('.dot').classList.remove('scale-100');
+        });
+
+        el.classList.add('border-violet-500', 'bg-violet-900/20', 'shadow-[0_0_15px_rgba(139,92,246,0.2)]');
+        el.querySelector('.selector').classList.add('border-violet-400');
+        el.querySelector('.dot').classList.add('scale-100');
+
+        const btn = document.getElementById('cast-btn');
+        btn.disabled = false;
+        btn.classList.remove('opacity-50', 'cursor-not-allowed');
+    }
+
+    async function castVote() {
+        const errEl = document.getElementById('vote-error');
+        errEl.classList.add('hidden');
+
+        if (!activeSessionId || !selectedCandidateId) return;
+
+        showLoading("Encrypting Ballot via RLWE...");
+        const formData = new FormData();
+        formData.append("session_id", activeSessionId);
+        formData.append("candidate_id", selectedCandidateId);
+
+        try {
+            const res = await fetch("/api/voter/vote", {
+                method: "POST",
+                body: formData
+            });
+            const data = await res.json();
+
+            if (res.ok) {
+                document.getElementById('step-2').classList.add('hidden');
+                document.getElementById('step-2').classList.remove('flex');
+                document.getElementById('step-3').classList.remove('hidden');
+                document.getElementById('step-3').classList.add('flex');
+            } else {
+                errEl.textContent = data.detail || "Voting Failed";
+                errEl.classList.remove('hidden');
+            }
+        } catch (e) {
+            errEl.textContent = "Network error occurred.";
+            errEl.classList.remove('hidden');
+        } finally {
+            hideLoading();
+        }
+    }
+</script>
+{% endblock %}
